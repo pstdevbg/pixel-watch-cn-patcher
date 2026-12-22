@@ -1,0 +1,22 @@
+# Build outputs & working directories
+work/
+out/
+orig/
+keys/
+tmp/
+
+# APKs & signing material (NEVER commit)
+*.apk
+*.apks
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+
+# Python & OS files
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
