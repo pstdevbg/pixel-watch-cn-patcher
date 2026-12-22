@@ -1,3 +1,6 @@
+<img width="3072" height="4080" alt="IMG_20261222_234215" src="https://github.com/user-attachments/assets/24903ef1-b7f7-4136-a133-fe70805dd318" />
+
+
 # pixel-watch-cn-patcher
 
 Automated, reproducible APK patcher for pairing and using a **Google Pixel Watch** with an **unrooted mainland China Android phone** (any China-ROM device with `cn.google.services`, such as Vivo OriginOS, OPPO/OnePlus ColorOS CN, Xiaomi HyperOS CN, Samsung One UI CN, etc.).
