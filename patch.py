@@ -84,7 +84,7 @@ def build_tool_env() -> dict[str, str]:
                 versions = sorted(bt_dir.iterdir(), reverse=True)
                 extra_paths.extend(str(v) for v in versions if v.is_dir())
 
-    for default_sdk in (
+    default_sdks = [
         Path("/opt/homebrew/share/android-commandlinetools"),
         Path("/usr/local/share/android-commandlinetools"),
         Path.home() / "Library" / "Android" / "sdk",
@@ -92,7 +92,12 @@ def build_tool_env() -> dict[str, str]:
         Path(__file__).resolve().parent / "android-sdk",
         Path(__file__).resolve().parent.parent / "android-sdk",
         Path.cwd() / "android-sdk",
-    ):
+    ]
+    local_app_data = env.get("LOCALAPPDATA")
+    if local_app_data:
+        default_sdks.append(Path(local_app_data) / "Android" / "Sdk")
+
+    for default_sdk in default_sdks:
         if default_sdk.is_dir():
             extra_paths.append(str(default_sdk / "platform-tools"))
             bt_dir = default_sdk / "build-tools"

@@ -38,44 +38,86 @@ Based on the reverse-engineering and protocol documentation from [`chenrunjiang/
 
 ---
 
-## Prerequisites
+## Step-by-Step Guide
 
-### Hardware
-1. Your **unrooted China-ROM Android phone** with USB Debugging enabled (`adb`).
+### Step 0 — Prerequisites & Tool Setup
+
+#### Hardware
+1. Your **unrooted China-ROM Android phone** with **USB Debugging** enabled:
+   - Open **Settings → About phone** and tap **Build number / Software version** 7 times to unlock Developer Options.
+   - Open **Settings → System / Additional settings → Developer options** and enable **USB debugging** (and **Install via USB** if your ROM has a separate toggle).
 2. A **second non-China (global GMS) Android phone** used **once** to complete initial Pixel Watch activation (OOBE, Google Account sign-in, firmware updates, and Health/Fitbit activation) before transferring the watch to your China-ROM phone.
 
-### Computer Tools (macOS / Linux / Windows)
+#### Required Computer Tools (Windows / macOS / Linux)
 - **Python 3.9+** (standard library only, no `pip install` required)
 - **Java JDK 17+** (`java`, `keytool`)
 - **`apktool`** (`3.0+`)
 - **Android Platform Tools** (`adb`)
 - **Android Build Tools** (`zipalign`, `apksigner`)
 
-Example setup on **macOS (Homebrew)**:
+#### Windows Setup
+
+**1. Install ADB (Android Platform Tools) & core tools via PowerShell (`winget`)**
+Open **PowerShell** (or **Windows Terminal**) and run:
+```powershell
+winget install Google.PlatformTools
+winget install Python.Python.3.12
+winget install EclipseAdoptium.Temurin.21.JDK
+```
+Restart your terminal so `adb`, `python`, and `java` are on your `PATH`, then verify ADB sees your phone:
+```powershell
+adb devices
+```
+*(Tap **Allow USB debugging** on your phone when prompted. If Windows doesn't recognize the phone, install the OEM USB driver from your phone manufacturer — e.g., vivo, OPPO, Xiaomi, or Samsung — or the [Google USB Driver](https://developer.android.com/studio/run/win-usb).)*
+
+> **Manual ADB install (without `winget`):**
+> 1. Download the official Windows ZIP from [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools).
+> 2. Extract it to `C:\platform-tools`.
+> 3. Press **Win + S**, search **Edit the system environment variables** → **Environment Variables** → select **Path** → **Edit** → **New** → add `C:\platform-tools`, then reopen PowerShell.
+
+**2. Install `apktool` and Android Build Tools (`zipalign`, `apksigner`) on Windows**
+- **Option A — via [Scoop](https://scoop.sh/) (fastest):**
+  ```powershell
+  scoop bucket add extras
+  scoop install apktool android-clt
+  sdkmanager --sdk_root="$env:LOCALAPPDATA\Android\Sdk" "build-tools;35.0.0"
+  ```
+- **Option B — Manual:**
+  - Install **`apktool`** following the [official apktool Windows guide](https://apktool.org/docs/install#windows) (place `apktool.bat` and `apktool.jar` in a folder on your `PATH`, e.g., `C:\Windows` or `C:\tools\apktool`).
+  - Install **Android Studio** (or [Android Command-line Tools](https://developer.android.com/studio#command-line-tools-only)) and install **Android SDK Build-Tools 35.0.0** into `%LOCALAPPDATA%\Android\Sdk` — `patch.py` automatically detects `%LOCALAPPDATA%\Android\Sdk\build-tools\*`.
+
+#### macOS Setup (Homebrew)
 ```bash
 brew install openjdk apktool
 brew install --cask android-platform-tools android-commandlinetools
 sdkmanager "build-tools;35.0.0"
 ```
 
+#### Linux Setup (Debian / Ubuntu example)
+```bash
+sudo apt update && sudo apt install -y python3 openjdk-21-jdk adb apktool zipalign apksigner
+```
+
 ---
 
-## Step-by-Step Guide
-
-### Phase 1 — Initial Setup on Your Second (Non-China) Phone
+### Step 1 — Initial Setup on Your Second (Non-China) Phone
 1. Pair and complete normal setup of your Pixel Watch on the **second non-China phone** using the official Google Pixel Watch app.
 2. Sign in with the **exact same Google account** you use on your China-ROM phone.
 3. Let the watch finish any pending system/app updates, and activate the **Google Health / Fitbit** app on the watch.
 4. *(Recommended)* Unlock Developer Options on the watch (`Settings → System → About → Versions → tap Build number 7 times`) in case you ever want watch-side ADB logs.
 5. **Do not tap "Transfer watch" yet.**
 
-### Phase 2 — Patch & Install Both Companion Apps on Your China-ROM Phone
+### Step 2 — Patch & Install Both Companion Apps on Your China-ROM Phone
 1. Install the stock versions of **Google Pixel Watch** (Google Play) and **Wear OS by Google China** (your phone's CN app store) on your China-ROM phone.
 2. Connect your China-ROM phone via USB with USB Debugging enabled, then run:
    ```bash
+   # macOS / Linux
    python3 patch.py all
+
+   # Windows (PowerShell / Command Prompt)
+   python patch.py all
    ```
-   *(Or run the stages separately: `python3 patch.py pull`, `python3 patch.py build`, `python3 patch.py install`. Pass `--adb-port <port>` or `--serial <id>` if needed.)*
+   *(Or run the stages separately: `patch.py pull`, `patch.py build`, `patch.py install`. Pass `--adb-port <port>` or `--serial <id>` if needed.)*
 3. When prompted on your phone screen, confirm USB installation for both APKs.
 4. **Configure background keep-alive on your China-ROM phone** (critical so the OS does not kill `WearableService`):
    - **OriginOS / ColorOS / HyperOS:** Open **Settings → Apps → Wear OS by Google China → Battery / Permissions**, enable **Autostart**, and set battery optimization to **Unrestricted / High background usage**. Do the same for **Google Pixel Watch**.
@@ -83,11 +125,11 @@ sdkmanager "build-tools;35.0.0"
 6. If you previously attempted pairing with the watch, open your phone's **Settings → Bluetooth** and **Forget** the watch first.
 7. Install the **official, unmodified Google Health / Fitbit** app from Google Play and sign in with your Google account.
 
-### Phase 3 — Transfer Your Watch (`phone switching`)
+### Step 3 — Transfer Your Watch (`phone switching`)
 1. On your Pixel Watch, open **Settings → System → Transfer watch**.
 2. On your China-ROM phone, open **Google Pixel Watch**, tap **Set up watch**, select your watch, and confirm the Bluetooth pairing code.
 3. Wait for the transfer to complete (`Connected`).
-4. If Google Pixel Watch prompts *"Sign in to Google & link your watch"*, tap **Not now** — your watch already retains its Google account from Phase 1, and in-app sign-in on a re-signed Google APK will fail GMS signature checks.
+4. If Google Pixel Watch prompts *"Sign in to Google & link your watch"*, tap **Not now** — your watch already retains its Google account from Step 1, and in-app sign-in on a re-signed Google APK will fail GMS signature checks.
 5. Enable **Notification Access** for Google Pixel Watch when prompted.
 
 > **Note:** If a stale *"Watch not paired / Reset watch"* banner card appears at the top of the Pixel Watch app even though the watch shows **Connected** with live battery percentage, watch faces, and notifications working — **do not tap Reset watch**; your watch is paired and working normally.
